@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Akamai Go-Live Instructions</title>
+<style>
+  /* ---------- Tokens ---------- */
+  :root {
+    --paper: #f5f6f2;
+    --surface: #ffffff;
+    --surface-2: #eef0ec;
+    --ink: #1b2226;
+    --ink-soft: #5b6a70;
+    --border: #dbe0dc;
+    --edge: #1f7fa3;
+    --edge-soft: #e3f0f5;
+    --origin: #a8722e;
+    --origin-soft: #f3e9db;
+    --security: #6f5aa8;
+    --security-soft: #ece8f6;
+    --good: #2f8f52;
+    --good-soft: #e4f3e8;
+    --warn: #b5791b;
+    --warn-soft: #f7ecd8;
+    --danger: #b13d38;
+    --danger-soft: #f6e3e1;
+    --radius: 7px;
+    --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+    --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", "Consolas", "SFMono-Regular", Menlo, "Liberation Mono", monospace;
+    --shadow: 0 1px 2px rgba(20,30,35,0.06), 0 6px 20px rgba(20,30,35,0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #10171b;
+      --surface: #171f23;
+      --surface-2: #1d262b;
+      --ink: #e7edf0;
+      --ink-soft: #93a6ac;
+      --border: #2a373c;
+      --edge: #5fc3e8;
+      --edge-soft: #16333d;
+      --origin: #e0a262;
+      --origin-soft: #3a2c1a;
+      --security: #b39ce8;
+      --security-soft: #2b2340;
+      --good: #62d18d;
+      --good-soft: #16321f;
+      --warn: #e3b455;
+      --warn-soft: #3a2d13;
+      --danger: #f0837c;
+      --danger-soft: #3a1c1a;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.35);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #10171b; --surface: #171f23; --surface-2: #1d262b; --ink: #e7edf0; --ink-soft: #93a6ac;
+    --border: #2a373c; --edge: #5fc3e8; --edge-soft: #16333d; --origin: #e0a262; --origin-soft: #3a2c1a;
+    --security: #b39ce8; --security-soft: #2b2340; --good: #62d18d; --good-soft: #16321f;
+    --warn: #e3b455; --warn-soft: #3a2d13; --danger: #f0837c; --danger-soft: #3a1c1a;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.35);
+  }
+  :root[data-theme="light"] {
+    --paper: #f5f6f2; --surface: #ffffff; --surface-2: #eef0ec; --ink: #1b2226; --ink-soft: #5b6a70;
+    --border: #dbe0dc; --edge: #1f7fa3; --edge-soft: #e3f0f5; --origin: #a8722e; --origin-soft: #f3e9db;
+    --security: #6f5aa8; --security-soft: #ece8f6; --good: #2f8f52; --good-soft: #e4f3e8;
+    --warn: #b5791b; --warn-soft: #f7ecd8; --danger: #b13d38; --danger-soft: #f6e3e1;
+    --shadow: 0 1px 2px rgba(20,30,35,0.06), 0 6px 20px rgba(20,30,35,0.05);
+  }
+
+  * { box-sizing: border-box; }
+  html { color-scheme: light dark; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 600; text-wrap: balance; margin: 0; }
+  code, pre, kbd { font-family: var(--font-mono); }
+  a { color: var(--edge); }
+  ::selection { background: var(--edge-soft); }
+  :focus-visible { outline: 2px solid var(--edge); outline-offset: 2px; border-radius: 3px; }
+
+  .eyebrow {
+    font-family: var(--font-body);
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+
+  /* ---------- App shell ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; gap: 16px;
+    padding: 12px 20px;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar h1 { font-size: 1.15rem; }
+  .topbar .sub { font-size: 0.78rem; color: var(--ink-soft); font-family: var(--font-body); max-width: 52ch; }
+  .topbar-spacer { flex: 1; }
+
+  .iconbtn {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--ink); font-family: var(--font-body); font-size: 0.8rem; font-weight: 600;
+    padding: 7px 12px; border-radius: var(--radius); cursor: pointer; white-space: nowrap;
+  }
+  .iconbtn:hover { border-color: var(--edge); color: var(--edge); }
+
+  .shell { display: grid; grid-template-columns: 220px minmax(0, 760px); gap: 40px; justify-content: center; padding: 28px 20px 100px; }
+  @media (max-width: 880px) { .shell { grid-template-columns: 1fr; } .rail { display: none; } }
+
+  .rail { position: sticky; top: 68px; align-self: start; max-height: calc(100vh - 90px); overflow-y: auto; }
+  .rail ol { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--border); }
+  .rail li { position: relative; margin: 0; }
+  .rail a {
+    display: flex; align-items: baseline; gap: 8px;
+    padding: 7px 0 7px 16px; margin-left: -2px; border-left: 2px solid transparent;
+    text-decoration: none; color: var(--ink-soft); font-size: 0.84rem;
+  }
+  .rail a:hover { color: var(--ink); }
+  .rail li.active > a { border-left-color: var(--edge); color: var(--ink); font-weight: 600; }
+  .rail .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ink-soft); }
+  .rail .dot.edge { background: var(--edge); }
+  .rail .dot.good { background: var(--good); }
+  .rail .dot.danger { background: var(--danger); }
+
+  main { min-width: 0; }
+  section.card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 24px 26px; margin-bottom: 22px; scroll-margin-top: 80px;
+  }
+  section.card > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 6px; }
+  section.card h2 { font-size: 1.28rem; }
+  .stage-chip {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 0.7rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.06em; padding: 3px 9px; border-radius: 20px;
+    white-space: nowrap; margin-top: 2px;
+  }
+  .stage-chip.edge { background: var(--edge-soft); color: var(--edge); }
+  .stage-chip.origin { background: var(--origin-soft); color: var(--origin); }
+  .stage-chip.neutral { background: var(--surface-2); color: var(--ink-soft); }
+  .stage-chip.good { background: var(--good-soft); color: var(--good); }
+  .stage-chip.danger { background: var(--danger-soft); color: var(--danger); }
+
+  .lede { color: var(--ink-soft); margin: 4px 0 18px; max-width: 62ch; }
+  p { max-width: 66ch; }
+  section.card p, section.card ul, section.card ol { max-width: 62ch; }
+
+  .field-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
+  .hostpair { padding: 14px 0; border-bottom: 1px dashed var(--border); }
+  .hostpair:first-child { padding-top: 2px; }
+  .hostpair:last-of-type { border-bottom: none; }
+  .field { display: flex; flex-direction: column; gap: 5px; flex: 1 1 220px; }
+  .field label { font-size: 0.76rem; font-weight: 700; color: var(--ink-soft); }
+  .field input[type="text"] {
+    font-family: var(--font-mono); font-size: 0.88rem; padding: 9px 10px;
+    border: 1px solid var(--border); border-radius: var(--radius); background: var(--paper); color: var(--ink);
+    width: 100%;
+  }
+  .field .hint { font-size: 0.72rem; color: var(--ink-soft); }
+  .field input[type="text"]:focus { border-color: var(--edge); }
+
+  .removebtn {
+    flex: none; width: 34px; height: 34px; margin-top: 24px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--surface); color: var(--ink-soft);
+    font-size: 1.1rem; line-height: 1; cursor: pointer;
+  }
+  .removebtn:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
+  .removebtn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .addrow { margin-top: 14px; }
+
+  .bulk {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px; margin-bottom: 18px;
+  }
+  .bulk > label { display: block; font-size: 0.76rem; font-weight: 700; color: var(--ink-soft); margin-bottom: 6px; }
+  .bulk textarea {
+    width: 100%; font-family: var(--font-mono); font-size: 0.83rem; padding: 9px 10px;
+    border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--paper); color: var(--ink); resize: vertical; min-height: 84px;
+  }
+  .bulk textarea:focus { border-color: var(--edge); }
+  .bulk-actions { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .bulk-actions .hint { font-size: 0.72rem; color: var(--ink-soft); flex: 1 1 260px; }
+
+  .codeblock {
+    position: relative; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius);
+    margin: 8px 0;
+  }
+  .codeblock pre {
+    margin: 0; padding: 12px 46px 12px 14px; font-size: 0.83rem; color: var(--ink);
+    white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .copybtn {
+    position: absolute; top: 8px; right: 8px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.03em;
+    text-transform: uppercase; padding: 4px 8px; border-radius: 5px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--ink-soft); cursor: pointer;
+  }
+  .copybtn:hover { color: var(--edge); border-color: var(--edge); }
+  .copybtn.copied { color: var(--good); border-color: var(--good); }
+
+  .dns-pair { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin: 14px 0; }
+  .dns-pair-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .dns-pair .mapping { margin: 6px 0 12px; font-size: 0.9rem; }
+  .dns-pair .mapping .to { color: var(--ink-soft); margin: 0 6px; }
+  .dns-pair .mapping code { font-size: 0.86rem; }
+  .dns-pair .sublabel { font-size: 0.72rem; color: var(--ink-soft); margin: 10px 0 4px; }
+
+  .empty-state { padding: 22px 0; text-align: center; color: var(--ink-soft); font-size: 0.88rem; font-style: italic; }
+
+  .note {
+    display: flex; gap: 10px; padding: 12px 14px; border-radius: var(--radius); font-size: 0.86rem;
+    background: var(--surface-2); border: 1px solid var(--border); margin: 12px 0;
+  }
+  .note .n-label { font-weight: 700; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; flex: none; padding-top: 1px; }
+  .note.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, var(--border)); }
+  .note.warn .n-label { color: var(--warn); }
+  .note.danger { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 35%, var(--border)); }
+  .note.danger .n-label { color: var(--danger); }
+  .note.good { background: var(--good-soft); border-color: color-mix(in srgb, var(--good) 35%, var(--border)); }
+  .note.good .n-label { color: var(--good); }
+
+  ol.steps { padding-left: 20px; }
+  ol.steps li { margin: 8px 0; }
+
+  footer.sources { max-width: 62ch; margin: 30px auto 0; padding-top: 18px; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--ink-soft); }
+  footer.sources a { display: block; margin-top: 4px; word-break: break-all; }
+
+  .toast {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: var(--paper); padding: 9px 16px; border-radius: 20px; font-size: 0.82rem;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s ease, transform 0.25s ease; z-index: 50;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+
+  @media print {
+    @page { margin: 0; }
+    .topbar, .rail, .copybtn, .iconbtn, .removebtn, .addrow, .toast, #config { display: none !important; }
+    .shell { display: block; padding: 20mm 16mm; }
+    section.card { box-shadow: none; border: none; border-bottom: 1px solid #ccc; border-radius: 0; page-break-inside: avoid; }
+    .dns-pair { page-break-inside: avoid; }
+    .codeblock { overflow: visible !important; }
+    .codeblock pre { white-space: pre-wrap !important; overflow-wrap: anywhere !important; }
+    body { background: white; color: black; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>Akamai Go-Live Instructions</h1>
+    <div class="sub">Add each hostname and its edge hostname &mdash; this generates the DNS cutover steps to send to the customer. Copy as text or export as PDF.</div>
+  </div>
+  <div class="topbar-spacer"></div>
+  <button class="iconbtn" id="copyall-btn" type="button" title="Copy the full instructions as plain text">Copy All</button>
+  <button class="iconbtn" id="theme-toggle" type="button" title="Toggle color theme">Theme</button>
+  <button class="iconbtn" id="print-btn" type="button" title="Opens the print dialog — choose &quot;Save as PDF&quot; to export">Export PDF</button>
+</div>
+
+<div class="shell">
+
+  <nav class="rail" aria-label="Guide sections">
+    <ol id="rail-list">
+      <li data-target="config"><a href="#config"><span class="dot"></span>Hostnames</a></li>
+      <li data-target="status"><a href="#status"><span class="dot good"></span>Go-live status</a></li>
+      <li data-target="dns"><a href="#dns"><span class="dot edge"></span>1. Point DNS to Akamai</a></li>
+      <li data-target="propagation"><a href="#propagation"><span class="dot"></span>2. Propagation timeline</a></li>
+      <li data-target="rollback"><a href="#rollback"><span class="dot danger"></span>3. Troubleshooting &amp; rollback</a></li>
+      <li data-target="sources"><a href="#sources"><span class="dot"></span>Sources</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+    <section class="card" id="config">
+      <header><h2>Hostnames</h2><span class="stage-chip neutral" id="hostcount-chip">0 hostnames</span></header>
+      <p class="lede">Add every hostname going live in this cutover. Each one pairs 1:1 with the edge hostname it will CNAME to.</p>
+
+      <div class="bulk">
+        <label for="bulk-input">Bulk add &mdash; paste a list</label>
+        <textarea id="bulk-input" spellcheck="false" placeholder="Paste lines in whatever shape you have them, e.g.
+www.example.com
+shop.example.com    shop.example.com.edgekey.net
+api.example.com.  IN CNAME  api.example.com.edgekey.net
+| cdn.example.com | cdn.example.com.edgekey.net | ehn_123 |
+
+…or paste the Property Hostnames table straight out of Control Center:
+img.example.com
+Multiple certificates
+Manage in CPS
+Validated
+img.example.com.edgekey.net"></textarea>
+        <div class="bulk-actions">
+          <button class="iconbtn" id="bulk-parse-btn" type="button">Parse &amp; fill</button>
+          <button class="iconbtn" id="bulk-clip-btn" type="button" title="Read the clipboard directly">Read clipboard</button>
+          <span class="hint">Pasting into the box fills the rows automatically. An edge hostname is paired with its hostname whether it sits on the same line or a few lines below it &mdash; so a copy of the Control Center <strong>Property Hostnames</strong> table works as-is. Surrounding text, numbering, table pipes, <code>IN CNAME</code> and status text such as <code>Multiple certificates</code> / <code>Manage in CPS</code> / <code>Validated</code> are ignored.</span>
+        </div>
+      </div>
+
+      <div id="hostname-rows"></div>
+
+      <button class="iconbtn addrow" id="addrow-btn" type="button">+ Add hostname</button>
+    </section>
+
+    <section class="card" id="status">
+      <header><h2>Go-live status</h2><span class="stage-chip good">Activated</span></header>
+      <p>We have activated the configuration on Akamai production. The property is ready &mdash; the only remaining step is updating DNS so live traffic routes through the Akamai edge network.</p>
+    </section>
+
+    <section class="card" id="dns">
+      <header><h2>1. Point DNS to Akamai</h2><span class="stage-chip edge">DNS</span></header>
+      <p class="lede">Update the DNS record for each hostname below to CNAME to its Akamai edge hostname. This is the change that actually routes live traffic onto Akamai.</p>
+
+      <div id="dns-cards"></div>
+
+      <div class="note">
+        <span class="n-label">Note</span>
+        <span>Only the record shown below changes. Leave every other DNS record for the hostname (MX, TXT, etc.) untouched.</span>
+      </div>
+    </section>
+
+    <section class="card" id="propagation">
+      <header><h2>2. Propagation timeline</h2><span class="stage-chip neutral">Timing</span></header>
+      <p>The switchover depends entirely on the <strong>TTL (Time to Live)</strong> of the existing DNS record.</p>
+      <div class="note good">
+        <span class="n-label">Tip</span>
+        <span>To accelerate the transition, lower the DNS TTL a few days before the migration, perform the CNAME switch, then revert the TTL back to its standard value once cutover is confirmed stable.</span>
+      </div>
+    </section>
+
+    <section class="card" id="rollback">
+      <header><h2>3. Troubleshooting &amp; rollback</h2><span class="stage-chip danger">If something looks wrong</span></header>
+      <p class="lede">If application issues, performance drops, or errors occur immediately after changing DNS:</p>
+      <ol class="steps">
+        <li><strong>Roll back immediately.</strong> Revert the DNS CNAME record back to the original configuration (pointing directly at the origin server).</li>
+        <li><strong>Investigate safely.</strong> Report the specific issue directly to Akamai support so it can be debugged in an isolated environment without affecting live production users.</li>
+      </ol>
+      <div class="note danger">
+        <span class="n-label">Rollback first</span>
+        <span>Don't debug in place on live traffic &mdash; revert the CNAME, confirm the site is healthy again, then investigate.</span>
+      </div>
+    </section>
+
+    <footer class="sources" id="sources">
+      <div class="eyebrow" style="margin-bottom:6px;">Sources</div>
+      <a href="https://techdocs.akamai.com/ion/docs/go-live-with-ion" target="_blank" rel="noopener">Akamai Ion — Go live with Ion (official docs)</a>
+    </footer>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var rowsEl = $("hostname-rows");
+  var dnsEl = $("dns-cards");
+  var hostcountChip = $("hostcount-chip");
+  var rowCounter = 0;
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function networkLabel(edge) {
+    var e = edge.toLowerCase();
+    if (e.indexOf(".edgekey.net") !== -1) return { label: "Enhanced TLS network", cls: "edge" };
+    if (e.indexOf(".edgesuite.net") !== -1) return { label: "Standard TLS network", cls: "neutral" };
+    return { label: "Edge hostname", cls: "neutral" };
+  }
+
+  function rowTemplate(id) {
+    var div = document.createElement("div");
+    div.className = "field-row hostpair";
+    div.setAttribute("data-row", id);
+    div.innerHTML =
+      '<div class="field">' +
+        '<label for="hostname-' + id + '">Hostname</label>' +
+        '<input type="text" id="hostname-' + id + '" class="host-input" placeholder="www.example.com" spellcheck="false" />' +
+        '<span class="hint">The hostname end users will browse to</span>' +
+      '</div>' +
+      '<div class="field">' +
+        '<label for="edgehost-' + id + '">Edge hostname</label>' +
+        '<input type="text" id="edgehost-' + id + '" class="edge-input" placeholder="www.example.com.edgekey.net" spellcheck="false" />' +
+        '<span class="hint" id="edgehint-' + id + '">e.g. .edgekey.net (Enhanced TLS) or .edgesuite.net (Standard TLS)</span>' +
+      '</div>' +
+      '<button type="button" class="removebtn" title="Remove this hostname" aria-label="Remove this hostname">&times;</button>';
+    return div;
+  }
+
+  function addRow(host, edge) {
+    rowCounter += 1;
+    var row = rowTemplate(rowCounter);
+    rowsEl.appendChild(row);
+    if (host) row.querySelector(".host-input").value = host;
+    if (edge) {
+      row.querySelector(".edge-input").value = edge;
+      row.querySelector('[id^="edgehint-"]').textContent = "Detected: " + networkLabel(edge).label;
+    }
+    row.querySelectorAll("input").forEach(function (el) { el.addEventListener("input", onRowInput); });
+    row.querySelector(".removebtn").addEventListener("click", function () { removeRow(row); });
+    updateRemoveState();
+    update();
+  }
+
+  function removeRow(row) {
+    if (rowsEl.querySelectorAll(".hostpair").length <= 1) return;
+    row.remove();
+    updateRemoveState();
+    update();
+  }
+
+  function updateRemoveState() {
+    var rows = rowsEl.querySelectorAll(".hostpair");
+    rows.forEach(function (r) {
+      r.querySelector(".removebtn").disabled = rows.length <= 1;
+    });
+  }
+
+  function onRowInput(e) {
+    var row = e.target.closest(".hostpair");
+    var edge = row.querySelector(".edge-input").value.trim();
+    var hintEl = row.querySelector('[id^="edgehint-"]');
+    if (edge) {
+      var nl = networkLabel(edge);
+      hintEl.textContent = nl.label === "Edge hostname"
+        ? "Custom edge hostname — network type not auto-detected"
+        : "Detected: " + nl.label;
+    } else {
+      hintEl.textContent = "e.g. .edgekey.net (Enhanced TLS) or .edgesuite.net (Standard TLS)";
+    }
+    update();
+  }
+
+  // ---- bulk paste parsing ----
+  // Known Akamai edge-hostname suffixes. Used to work out which token on a line is
+  // the edge hostname when a line carries both, in either order.
+  var EDGE_SUFFIXES = [
+    ".edgekey.net", ".edgesuite.net", ".edgekey-staging.net", ".edgesuite-staging.net",
+    ".akamaiedge.net", ".akamaized.net", ".akamaized-staging.net", ".akamaihd.net",
+    ".akadns.net", ".akamai.net", ".edgecompute.app"
+  ];
+
+  // A domain-ish token: two or more dot-separated labels, optionally wildcarded.
+  // Deliberately loose — the plausibility filter below does the real rejecting.
+  var HOST_RE = /(?:\*\.)?[A-Za-z0-9](?:[A-Za-z0-9_-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9_-]*[A-Za-z0-9])?)+\.?/g;
+
+  function isEdgeHost(h) {
+    var l = h.toLowerCase();
+    return EDGE_SUFFIXES.some(function (s) { return l.slice(-s.length) === s; });
+  }
+
+  // "www.example.com.edgekey.net" -> "www.example.com". Returns "" when the token
+  // carries no known edge suffix.
+  function stripEdgeSuffix(h) {
+    var l = h.toLowerCase();
+    for (var i = 0; i < EDGE_SUFFIXES.length; i++) {
+      var s = EDGE_SUFFIXES[i];
+      if (l.slice(-s.length) === s) return h.slice(0, h.length - s.length);
+    }
+    return "";
+  }
+
+  // Common file extensions that would otherwise read as a TLD.
+  var NOT_TLD = /^(txt|log|json|csv|xlsx?|docx?|pdf|zip|png|jpe?g|gif|svg|html?|js|css|md|ya?ml|sh|py|ini|conf|cfg|exe|msi|pem|crt|key|cer)$/i;
+
+  // Rejects IPs, version numbers, "e.g.", filenames and other dotted noise so that
+  // prose around the hostnames doesn't turn into rows.
+  function isPlausibleHost(t) {
+    if (!t || t.indexOf(".") === -1) return false;
+    if (/^[\d.]+$/.test(t)) return false;
+    var labels = t.split(".");
+    if (labels.length < 2) return false;
+    var tld = labels[labels.length - 1];
+    if (NOT_TLD.test(tld)) return false;
+    return /^[A-Za-z]{2,}$/.test(tld);
+  }
+
+  // Parses a pasted list into { host, edge } pairs. Handles both same-line shapes
+  // ("host  host.edgekey.net", table rows, IN CNAME records) and the block shape you
+  // get when copying the Property Hostnames table out of Control Center, where the
+  // edge hostname sits several lines below its hostname with certificate/status text
+  // in between.
+  function parseBulk(text) {
+    var out = [];
+    var seen = {};
+    var orphanEdges = [];
+    var hasOwn = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+
+    function addPair(host, edge) {
+      var key = host.toLowerCase();
+      if (hasOwn(seen, key)) {
+        // Same host seen again — a later line may carry the edge hostname the
+        // first occurrence lacked, so fill it in rather than dropping it.
+        if (edge && !out[seen[key]].edge) out[seen[key]].edge = edge;
+        return;
+      }
+      seen[key] = out.length;
+      out.push({ host: host, edge: edge });
+    }
+
+    String(text).split(/\r?\n/).forEach(function (line) {
+      // Table pipes, commas and semicolons behave as plain separators.
+      var tokens = (line.replace(/[|,;]+/g, " ").match(HOST_RE) || [])
+        .map(function (t) { return t.replace(/\.+$/, ""); })
+        .filter(isPlausibleHost);
+      if (!tokens.length) return;
+
+      var edges = tokens.filter(isEdgeHost);
+      var hosts = tokens.filter(function (t) { return !isEdgeHost(t); });
+
+      if (hosts.length) {
+        addPair(hosts[0], edges.length ? edges[0] : "");
+        for (var h = 1; h < hosts.length; h++) addPair(hosts[h], "");
+        // Any further edge hostnames on this line belong to something else.
+        for (var e = 1; e < edges.length; e++) orphanEdges.push({ edge: edges[e], after: out.length });
+      } else {
+        // Edge hostnames only — remember where in the stream they appeared so they
+        // can be matched back to a hostname below.
+        edges.forEach(function (edge) { orphanEdges.push({ edge: edge, after: out.length }); });
+      }
+    });
+
+    orphanEdges.forEach(function (o) {
+      var base = stripEdgeSuffix(o.edge);
+      var key = base.toLowerCase();
+      var i;
+
+      // 1. The Akamai default convention: host.edgekey.net belongs to host.
+      if (base && hasOwn(seen, key) && !out[seen[key]].edge) {
+        out[seen[key]].edge = o.edge;
+        return;
+      }
+      // 2. The hostname immediately above it — covers shared or custom edge
+      //    hostnames and wildcard hostnames, where the names don't line up.
+      if (o.after > 0 && !out[o.after - 1].edge) {
+        out[o.after - 1].edge = o.edge;
+        return;
+      }
+      // 3. Any earlier hostname still missing an edge hostname.
+      for (i = 0; i < o.after; i++) {
+        if (!out[i].edge) { out[i].edge = o.edge; return; }
+      }
+      // 4. Nothing to attach to — derive the hostname from the edge hostname so a
+      //    list of edge hostnames alone still produces usable rows. An edge hostname
+      //    is never left sitting in the Hostname column.
+      if (base && isPlausibleHost(base) && !hasOwn(seen, key)) addPair(base, o.edge);
+    });
+
+    return out;
+  }
+
+  function applyBulk(text) {
+    var pairs = parseBulk(text);
+    if (!pairs.length) {
+      showToast("No hostnames found in that text");
+      return;
+    }
+    rowsEl.innerHTML = "";
+    rowCounter = 0;
+    pairs.forEach(function (p) { addRow(p.host, p.edge); });
+    var withEdge = pairs.filter(function (p) { return p.edge; }).length;
+    showToast("Filled " + pairs.length + (pairs.length === 1 ? " hostname" : " hostnames") +
+              " — " + withEdge + " with an edge hostname");
+  }
+
+  function collectPairs() {
+    var pairs = [];
+    rowsEl.querySelectorAll(".hostpair").forEach(function (row) {
+      var host = row.querySelector(".host-input").value.trim();
+      var edge = row.querySelector(".edge-input").value.trim();
+      if (host) pairs.push({ host: host, edge: edge });
+    });
+    return pairs;
+  }
+
+  function dnsCardHtml(pair, index) {
+    var hostEsc = escapeHtml(pair.host);
+    var edgeEsc = pair.edge ? escapeHtml(pair.edge) : "‹edge hostname›";
+    var nl = pair.edge ? networkLabel(pair.edge) : { label: "Edge hostname pending", cls: "neutral" };
+    return (
+      '<div class="dns-pair">' +
+        '<div class="dns-pair-head">' +
+          '<span class="eyebrow">Hostname ' + (index + 1) + '</span>' +
+          '<span class="stage-chip ' + nl.cls + '">' + escapeHtml(nl.label) + '</span>' +
+        '</div>' +
+        '<p class="mapping"><code>' + hostEsc + '</code><span class="to">&rarr; CNAME &rarr;</span><code>' + edgeEsc + '</code></p>' +
+        '<div class="codeblock"><pre>' + hostEsc + '.  IN CNAME  ' + edgeEsc + '</pre><button class="copybtn">Copy</button></div>' +
+      '</div>'
+    );
+  }
+
+  function update() {
+    var pairs = collectPairs();
+    hostcountChip.textContent = pairs.length + (pairs.length === 1 ? " hostname" : " hostnames");
+    if (!pairs.length) {
+      dnsEl.innerHTML = '<div class="empty-state">Add a hostname above to generate its DNS mapping.</div>';
+      return;
+    }
+    dnsEl.innerHTML = pairs.map(dnsCardHtml).join("");
+    dnsEl.querySelectorAll(".copybtn").forEach(function (btn) {
+      btn.addEventListener("click", function () { copyFromButton(btn); });
+    });
+  }
+
+  // ---- copy buttons ----
+  var toast = $("toast");
+  var toastTimer = null;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 1600);
+  }
+  function copyToClipboard(text, done) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else {
+      fallbackCopy(text);
+      done();
+    }
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  function copyFromButton(btn) {
+    var text = btn.previousElementSibling.textContent;
+    copyToClipboard(text, function () {
+      btn.textContent = "Copied";
+      btn.classList.add("copied");
+      showToast("Copied to clipboard");
+      setTimeout(function () { btn.textContent = "Copy"; btn.classList.remove("copied"); }, 1400);
+    });
+  }
+
+  // ---- nav active-section highlighting ----
+  var sections = Array.prototype.slice.call(document.querySelectorAll("main section.card, main footer.sources"));
+  var railItems = document.querySelectorAll("#rail-list li");
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        var li = document.querySelector('#rail-list li[data-target="' + entry.target.id + '"]');
+        if (!li) return;
+        if (entry.isIntersecting) {
+          railItems.forEach(function (r) { r.classList.remove("active"); });
+          li.classList.add("active");
+        }
+      });
+    }, { rootMargin: "-15% 0px -70% 0px" });
+    sections.forEach(function (s) { io.observe(s); });
+  }
+
+  // ---- theme toggle ----
+  var THEME_KEY = "akamai-golive-guide-theme";
+  function applyTheme(mode) {
+    if (mode === "light" || mode === "dark") {
+      document.documentElement.setAttribute("data-theme", mode);
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
+  }
+  var savedTheme = null;
+  try { savedTheme = localStorage.getItem(THEME_KEY); } catch (e) {}
+  applyTheme(savedTheme);
+  $("theme-toggle").addEventListener("click", function () {
+    var current = document.documentElement.getAttribute("data-theme");
+    var next = current === "dark" ? "light" : (current === "light" ? null : "dark");
+    applyTheme(next);
+    try {
+      if (next) localStorage.setItem(THEME_KEY, next); else localStorage.removeItem(THEME_KEY);
+    } catch (e) {}
+  });
+
+  $("print-btn").addEventListener("click", function () { window.print(); });
+  $("addrow-btn").addEventListener("click", function () { addRow(); });
+
+  // ---- bulk paste wiring ----
+  var bulkInput = $("bulk-input");
+
+  // Pasting straight into the box fills the rows without a second click.
+  bulkInput.addEventListener("paste", function (e) {
+    var text = e.clipboardData && e.clipboardData.getData("text");
+    if (!text) return;
+    e.preventDefault();
+    bulkInput.value = text;
+    applyBulk(text);
+  });
+
+  $("bulk-parse-btn").addEventListener("click", function () {
+    if (!bulkInput.value.trim()) { showToast("Paste a list into the box first"); return; }
+    applyBulk(bulkInput.value);
+  });
+
+  $("bulk-clip-btn").addEventListener("click", function () {
+    if (!navigator.clipboard || !navigator.clipboard.readText) {
+      bulkInput.focus();
+      showToast("Clipboard read unavailable — paste into the box instead");
+      return;
+    }
+    navigator.clipboard.readText().then(function (text) {
+      if (!text || !text.trim()) { showToast("Clipboard is empty"); return; }
+      bulkInput.value = text;
+      applyBulk(text);
+    }, function () {
+      bulkInput.focus();
+      showToast("Clipboard blocked — paste into the box instead");
+    });
+  });
+
+  // ---- copy full instructions as plain text ----
+  function buildPlainTextGuide() {
+    var pairs = collectPairs();
+    var lines = [];
+    lines.push("AKAMAI GO-LIVE INSTRUCTIONS");
+    lines.push("");
+    lines.push("GO-LIVE STATUS: Activated");
+    lines.push("We have activated the configuration on Akamai production. The property is ready — the only remaining step is updating DNS so live traffic routes through the Akamai edge network.");
+    lines.push("");
+    lines.push("1. POINT DNS TO AKAMAI");
+    lines.push("Update the DNS record for each hostname below to CNAME to its Akamai edge hostname.");
+    if (!pairs.length) {
+      lines.push("");
+      lines.push("(No hostnames added yet.)");
+    } else {
+      pairs.forEach(function (p, i) {
+        var edge = p.edge || "<edge hostname>";
+        lines.push("");
+        lines.push("Hostname " + (i + 1) + ": " + p.host);
+        lines.push(p.host + ".  IN CNAME  " + edge);
+      });
+    }
+    lines.push("");
+    lines.push("Note: only the record above changes. Leave every other DNS record (MX, TXT, etc.) untouched.");
+    lines.push("");
+    lines.push("2. PROPAGATION TIMELINE");
+    lines.push("The switchover depends entirely on the TTL of the existing DNS record.");
+    lines.push("Tip: lower the DNS TTL a few days before the migration, perform the switch, then revert the TTL back to its standard value once cutover is confirmed stable.");
+    lines.push("");
+    lines.push("3. TROUBLESHOOTING & ROLLBACK");
+    lines.push("If application issues, performance drops, or errors occur immediately after changing DNS:");
+    lines.push("  • Roll back immediately — revert the CNAME record back to the original configuration (pointing directly at the origin server).");
+    lines.push("  • Investigate safely — report the issue to Akamai support so it can be debugged in an isolated environment without affecting live production users.");
+    lines.push("");
+    lines.push("SOURCES");
+    lines.push("Akamai Ion — Go live with Ion: https://techdocs.akamai.com/ion/docs/go-live-with-ion");
+    return lines.join("\n");
+  }
+
+  // ---- copy full instructions as formatted HTML (for pasting into email) ----
+  function buildHtmlGuide() {
+    var pairs = collectPairs();
+    var C = {
+      ink: "#1b2226", soft: "#5b6a70", edge: "#1f7fa3",
+      good: "#2f8f52", goodBg: "#e4f3e8", goodBorder: "#bfe0c9",
+      danger: "#b13d38", dangerBg: "#f6e3e1", dangerBorder: "#eec3bd",
+      codeBg: "#f4f6f2", border: "#dbe0dc"
+    };
+    var sans = "Arial, Helvetica, sans-serif";
+    var mono = "Consolas, 'Courier New', monospace";
+    var html = [];
+    html.push('<div style="font-family:' + sans + ';color:' + C.ink + ';font-size:14px;line-height:1.55;max-width:640px;">');
+    html.push('<h2 style="font-size:19px;margin:0 0 12px;color:' + C.ink + ';">Akamai Go-Live Instructions</h2>');
+
+    html.push('<p style="margin:0 0 14px;">');
+    html.push('<span style="display:inline-block;background:' + C.goodBg + ';color:' + C.good + ';font-weight:bold;font-size:11px;letter-spacing:0.04em;text-transform:uppercase;padding:3px 10px;border-radius:12px;">Activated</span>');
+    html.push('</p>');
+    html.push('<p style="margin:0 0 20px;">We have activated the configuration on Akamai production. The property is ready &mdash; the only remaining step is updating DNS so live traffic routes through the Akamai edge network.</p>');
+
+    html.push('<h3 style="font-size:16px;margin:0 0 6px;color:' + C.edge + ';">1. Point DNS to Akamai</h3>');
+    html.push('<p style="margin:0 0 12px;">Update the DNS record for each hostname below to CNAME to its Akamai edge hostname.</p>');
+
+    if (!pairs.length) {
+      html.push('<p style="margin:0 0 16px;font-style:italic;color:' + C.soft + ';">No hostnames added yet.</p>');
+    } else {
+      pairs.forEach(function (p, i) {
+        var hostEsc = escapeHtml(p.host);
+        var edgeEsc = p.edge ? escapeHtml(p.edge) : "&lt;edge hostname&gt;";
+        html.push('<div style="margin:0 0 14px;padding:12px 14px;background:' + C.codeBg + ';border:1px solid ' + C.border + ';border-radius:6px;">');
+        html.push('<div style="font-weight:bold;margin-bottom:8px;">Hostname ' + (i + 1) + ': ' + hostEsc + '</div>');
+        html.push('<div style="font-family:' + mono + ';font-size:13px;background:#ffffff;border:1px solid ' + C.edge + ';border-radius:4px;padding:7px 9px;color:' + C.edge + ';font-weight:bold;">' + hostEsc + '.&nbsp;&nbsp;IN CNAME&nbsp;&nbsp;' + edgeEsc + '</div>');
+        html.push('</div>');
+      });
+    }
+    html.push('<p style="margin:0 0 20px;font-size:13px;color:' + C.soft + ';"><strong>Note:</strong> only the record above changes. Leave every other DNS record (MX, TXT, etc.) untouched.</p>');
+
+    html.push('<h3 style="font-size:16px;margin:0 0 6px;color:' + C.edge + ';">2. Propagation timeline</h3>');
+    html.push('<p style="margin:0 0 10px;">The switchover depends entirely on the <strong>TTL</strong> of the existing DNS record.</p>');
+    html.push('<div style="margin:0 0 20px;padding:10px 14px;background:' + C.goodBg + ';border:1px solid ' + C.goodBorder + ';border-radius:6px;"><strong style="color:' + C.good + ';">Tip:</strong> lower the DNS TTL a few days before the migration, perform the switch, then revert the TTL back to its standard value once cutover is confirmed stable.</div>');
+
+    html.push('<h3 style="font-size:16px;margin:0 0 6px;color:' + C.danger + ';">3. Troubleshooting &amp; rollback</h3>');
+    html.push('<p style="margin:0 0 8px;">If application issues, performance drops, or errors occur immediately after changing DNS:</p>');
+    html.push('<ol style="margin:0 0 12px;padding-left:20px;">');
+    html.push('<li style="margin-bottom:6px;"><strong>Roll back immediately</strong> &mdash; revert the CNAME record back to the original configuration (pointing directly at the origin server).</li>');
+    html.push('<li><strong>Investigate safely</strong> &mdash; report the issue to Akamai support so it can be debugged in an isolated environment without affecting live production users.</li>');
+    html.push('</ol>');
+    html.push('<div style="margin:0 0 20px;padding:10px 14px;background:' + C.dangerBg + ';border:1px solid ' + C.dangerBorder + ';border-radius:6px;color:' + C.danger + ';"><strong>Rollback first</strong> &mdash; don\'t debug in place on live traffic; revert the CNAME, confirm the site is healthy again, then investigate.</div>');
+
+    html.push('<p style="margin:18px 0 0;padding-top:10px;border-top:1px solid ' + C.border + ';font-size:12px;color:' + C.soft + ';">Source: <a href="https://techdocs.akamai.com/ion/docs/go-live-with-ion" style="color:' + C.edge + ';">Akamai Ion &mdash; Go live with Ion</a></p>');
+    html.push('</div>');
+    return html.join("");
+  }
+
+  function copyRichToClipboard(html, text, done) {
+    if (navigator.clipboard && typeof window.ClipboardItem === "function") {
+      try {
+        var item = new ClipboardItem({
+          "text/html": new Blob([html], { type: "text/html" }),
+          "text/plain": new Blob([text], { type: "text/plain" })
+        });
+        navigator.clipboard.write([item]).then(function () { done(true); }, function () {
+          copyToClipboard(text, function () { done(false); });
+        });
+        return;
+      } catch (e) { /* fall through to plain-text copy */ }
+    }
+    copyToClipboard(text, function () { done(false); });
+  }
+
+  $("copyall-btn").addEventListener("click", function () {
+    copyRichToClipboard(buildHtmlGuide(), buildPlainTextGuide(), function (rich) {
+      showToast(rich ? "Formatted instructions copied — paste into your email" : "Instructions copied as plain text");
+    });
+  });
+
+  // ---- init ----
+  addRow();
+})();
+</script>
+</body>
+</html>
